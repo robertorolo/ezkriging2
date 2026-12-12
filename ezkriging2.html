@@ -260,9 +260,9 @@
   .hint{font-size:10.5px;color:var(--muted);line-height:1.45}
 
   .data-card{display:flex;flex-direction:column;min-height:0}
-  .col.left > .data-card{flex:1 1 auto}
+  .col.left > .data-card{flex:1 0 auto}
   .data-card .card-body{display:flex;flex-direction:column;flex:1;min-height:0}
-  .data-card .table-wrap{flex:1;max-height:none;min-height:110px}
+  .data-card .table-wrap{flex:1;max-height:300px;min-height:160px}
   .stat-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
   .stat-cell{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-width:0}
   .stat-cell .k{font-size:8.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700}
@@ -526,6 +526,9 @@
   .toast.error{background:color-mix(in srgb,var(--red) 28%,#140808);border-color:color-mix(in srgb,var(--red) 50%,transparent)}
   .toast.success{background:color-mix(in srgb,var(--accent) 42%,#0b0d10);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
 
+  @media (min-width:1121px){
+    .col.left{scrollbar-gutter:stable}
+  }
   @media (max-width:1320px){
     .app{grid-template-columns:318px minmax(0,1fr) 348px;gap:12px;padding:12px 14px 16px}
     .brand-sub{display:none}
