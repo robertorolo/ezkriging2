@@ -41,7 +41,7 @@
   - all sample markers share a single colour per theme, and the hover tooltip reports the sample's Euclidean distance to the estimate point;
   - four colour themes — Gruvbox, Nord, Catppuccin and Dracula — selectable from the top bar, with a background-free ring-and-text logo;
   - ordinary and simple kriging, for point or rectangular block support;
-  - block support shows the block outline and its discretization points on the map, with independent X/Y block-size sliders and an adjustable N×N block discretization;
+  - block support shows the block outline and its discretization points on the map, with independent X/Y block-size sliders (defaulting to half the variogram range) and an adjustable N×N block discretization; the X/Y sizes can be linked or unlocked;
   - **all samples are retained** in the kriging system — there is no search radius or neighbour limit;
   - a model-only variogram (no experimental variogram or auto-fit) controlled by draggable handles for nugget, sill, and major/minor range (range handles sit on the curve shoulders), with an Isotropic/Anisotropic mode and a dashed data-variance reference line;
   - the sill automatically matches the data variance by default and becomes manual once the user changes it;

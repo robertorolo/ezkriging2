@@ -317,6 +317,21 @@
   .segment button:hover{color:var(--text)}
   .segment button.active{background:var(--panel-3);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.22)}
   .block-settings{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+  .block-size-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .lock-btn{
+    display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 7px;
+    border:1px solid var(--line);border-radius:7px;background:var(--panel-2);
+    color:var(--muted);font-size:8.5px;font-weight:750;letter-spacing:.05em;
+    text-transform:uppercase;transition:.15s;
+  }
+  .lock-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .lock-btn[aria-pressed="true"]{
+    color:var(--accent);border-color:color-mix(in srgb,var(--accent) 42%,var(--line));
+    background:color-mix(in srgb,var(--accent) 10%,var(--panel-2));
+  }
+  .lock-btn svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:none}
+  .lock-btn[aria-pressed="true"] .lock-on{display:block}
+  .lock-btn[aria-pressed="false"] .lock-off{display:block}
   .slider-control{margin-top:2px}
   .slider-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
   .slider-label{font-size:10.5px;color:var(--text-2);font-weight:650}
@@ -663,16 +678,24 @@
           <button type="button" data-value="block">Block</button>
         </div>
         <div class="block-settings" id="blockRow">
+          <div class="block-size-head">
+            <span class="slider-label">Block size</span>
+            <button type="button" class="lock-btn" id="blockLockBtn" aria-pressed="true" title="X and Y block sizes change together">
+              <svg class="lock-on" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <svg class="lock-off" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0"/></svg>
+              <span id="blockLockText">Linked</span>
+            </button>
+          </div>
           <div class="slider-control">
             <div class="slider-head">
-              <span class="slider-label">Block size X</span>
+              <span class="slider-label">Size X</span>
               <span class="inline-value" id="blockXValue">10</span>
             </div>
             <input id="blockXSlider" type="range" min="1" max="100" step="1" value="10" aria-label="Block size X">
           </div>
           <div class="slider-control">
             <div class="slider-head">
-              <span class="slider-label">Block size Y</span>
+              <span class="slider-label">Size Y</span>
               <span class="inline-value" id="blockYValue">10</span>
             </div>
             <input id="blockYSlider" type="range" min="1" max="100" step="1" value="10" aria-label="Block size Y">
@@ -838,7 +861,7 @@ Linear:      f = min(r, 1)
 r = h / a</div>
 
     <h3>Block discretization</h3>
-    <p>Block kriging discretizes the rectangle into an <code>N × N</code> grid. The map displays these points, and the block covariance and sample-to-block covariance are averaged over them. Increase the discretization for a more accurate block integral.</p>
+    <p>Block kriging discretizes the rectangle into an <code>N × N</code> grid. The map displays these points, and the block covariance and sample-to-block covariance are averaged over them. Increase the discretization for a more accurate block integral. Selecting <b>Block</b> starts the block size at half the variogram range. The <b>Linked</b> button keeps the X and Y sizes equal while dragging; switch it to <b>Free</b> to set them independently.</p>
 
     <h3>Anisotropy</h3>
     <p>Geometric anisotropy uses a major range <code>a</code>, a minor range <code>a·ρ</code> and an orientation <code>θ</code>. For a lag vector with components <code>u</code> along the major axis and <code>v</code> along the minor axis, the model is evaluated at:</p>
@@ -1013,6 +1036,8 @@ const DEFAULTS = {
   blockSizeX: 10,
   blockSizeY: 10,
   blockDisc: 3,
+  blockLocked: true,
+  blockSizeAuto: true,
   sillAuto: true,
   model: { ...MODEL_DEFAULTS },
   theme: "gruvbox"
@@ -1075,6 +1100,12 @@ function normalizeState(raw) {
   s.blockSizeX = clamp(bx, 1, 100);
   s.blockSizeY = clamp(by, 1, 100);
   s.blockDisc = Number.isFinite(Number(raw.blockDisc)) ? clamp(Math.round(Number(raw.blockDisc)), 1, 9) : 3;
+  s.blockLocked = typeof raw.blockLocked === "boolean"
+    ? raw.blockLocked
+    : Math.abs(s.blockSizeX - s.blockSizeY) <= 1e-9;
+  s.blockSizeAuto = typeof raw.blockSizeAuto === "boolean"
+    ? raw.blockSizeAuto
+    : (s.blockSizeX === 10 && s.blockSizeY === 10);
   s.sillAuto = raw.sillAuto !== false;
   s.model = normalizeModel(raw.model);
   if (THEME_IDS.includes(raw.theme)) s.theme = raw.theme;
@@ -2249,6 +2280,22 @@ function blockLimit() {
   const span = Math.max(worldSpan().x, worldSpan().y, 1);
   return Math.min(500, Math.max(25, Math.ceil(Math.max(span * 1.2, state.blockSizeX * 1.2, state.blockSizeY * 1.2))));
 }
+function applyAutoBlockSize() {
+  if (!state.blockSizeAuto) return;
+  const size = clamp(modelParams().range / 2, 1, blockLimit());
+  state.blockSizeX = size;
+  state.blockSizeY = size;
+}
+function syncBlockLockUI() {
+  const btn = $("#blockLockBtn");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", state.blockLocked ? "true" : "false");
+  btn.title = state.blockLocked
+    ? "X and Y block sizes change together"
+    : "X and Y block sizes change independently";
+  const text = $("#blockLockText");
+  if (text) text.textContent = state.blockLocked ? "Linked" : "Free";
+}
 function setSliderFill(input) {
   if (!input) return;
   const min = Number(input.min) || 0;
@@ -2288,6 +2335,7 @@ function syncKrigingUI() {
         : `All samples are retained in the simple kriging system. Known mean (sample mean): ${fmt(effectiveMean(), 2)}.`;
     }
   }
+  syncBlockLockUI();
   updateModelReadouts();
 }
 function updateMapSub() {
@@ -2770,20 +2818,38 @@ function bindEvents() {
   }));
   $$("#supportSeg button").forEach(btn => btn.addEventListener("click", () => {
     state.support = btn.dataset.value;
+    if (state.support === "block") applyAutoBlockSize();
     syncKrigingUI();
     commitKrigingChange();
   }));
   $("#blockXSlider")?.addEventListener("input", (ev) => {
     const v = Number(ev.target.value);
     if (!Number.isFinite(v)) return;
-    state.blockSizeX = clamp(v, 1, blockLimit());
+    const limit = blockLimit();
+    state.blockSizeX = clamp(v, 1, limit);
+    if (state.blockLocked) state.blockSizeY = state.blockSizeX;
+    state.blockSizeAuto = false;
     commitKrigingChange();
   });
   $("#blockYSlider")?.addEventListener("input", (ev) => {
     const v = Number(ev.target.value);
     if (!Number.isFinite(v)) return;
-    state.blockSizeY = clamp(v, 1, blockLimit());
+    const limit = blockLimit();
+    state.blockSizeY = clamp(v, 1, limit);
+    if (state.blockLocked) state.blockSizeX = state.blockSizeY;
+    state.blockSizeAuto = false;
     commitKrigingChange();
+  });
+  $("#blockLockBtn")?.addEventListener("click", () => {
+    state.blockLocked = !state.blockLocked;
+    if (state.blockLocked) {
+      if (Math.abs(state.blockSizeY - state.blockSizeX) > 1e-9) state.blockSizeAuto = false;
+      state.blockSizeY = state.blockSizeX;
+    }
+    commitKrigingChange();
+    showToast(state.blockLocked
+      ? "Block X and Y sizes linked."
+      : "Block X and Y sizes independent.");
   });
   $("#blockDiscSlider")?.addEventListener("input", (ev) => {
     const v = Number(ev.target.value);
@@ -3008,6 +3074,7 @@ function init() {
   loadState();
   applyTheme();
   resetWorld();
+  if (state.support === "block") applyAutoBlockSize();
   state.blockSizeX = clamp(state.blockSizeX, 1, 100);
   state.blockSizeY = clamp(state.blockSizeY, 1, 100);
   state.blockDisc = clamp(Math.round(state.blockDisc || 3), 1, 9);
