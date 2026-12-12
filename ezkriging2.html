@@ -260,9 +260,9 @@
   .hint{font-size:10.5px;color:var(--muted);line-height:1.45}
 
   .data-card{display:flex;flex-direction:column;min-height:0}
-  .col.left > .data-card{flex:1 0 auto}
+  .col.left > .data-card{flex:0 0 auto}
   .data-card .card-body{display:flex;flex-direction:column;flex:1;min-height:0}
-  .data-card .table-wrap{flex:1;max-height:300px;min-height:160px}
+  .data-card .table-wrap{flex:0 0 auto;max-height:none;min-height:0}
   .stat-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
   .stat-cell{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-width:0}
   .stat-cell .k{font-size:8.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700}
@@ -443,7 +443,7 @@
   .hero-stat .k{font-size:8.5px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.62);font-weight:700}
   .hero-stat .v{font-size:13px;font-weight:750;margin-top:2px;font-variant-numeric:tabular-nums}
 
-  .weights-list{display:flex;flex-direction:column;gap:6px;max-height:238px;overflow-y:auto;padding-right:2px}
+  .weights-list{display:flex;flex-direction:column;gap:6px;max-height:none;overflow:visible;padding-right:2px}
   .weight-row{display:flex;align-items:center;gap:7px;min-width:0}
   .weight-id{font-size:9px;font-weight:750;color:var(--muted);width:24px;flex:0 0 auto;font-variant-numeric:tabular-nums}
   .weight-track{position:relative;height:8px;flex:1;min-width:0;background:var(--panel-2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
@@ -527,7 +527,7 @@
   .toast.success{background:color-mix(in srgb,var(--accent) 42%,#0b0d10);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
 
   @media (min-width:1121px){
-    .col.left{scrollbar-gutter:stable}
+    .col.left,.col.right{scrollbar-gutter:stable}
   }
   @media (max-width:1320px){
     .app{grid-template-columns:318px minmax(0,1fr) 348px;gap:12px;padding:12px 14px 16px}
@@ -539,7 +539,7 @@
     .app{height:auto;grid-template-columns:300px minmax(0,1fr);align-items:start}
     .col.left > .data-card{flex:0 0 auto}
     .data-card .card-body{display:block;flex:none}
-    .data-card .table-wrap{flex:none;max-height:236px;min-height:0}
+    .data-card .table-wrap{flex:none;max-height:none;min-height:0}
     .col.center{overflow:visible;align-self:start;grid-template-rows:repeat(2,clamp(370px,46vh,560px))}
     .col.right{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;align-items:start;overflow:visible}
     .col.right .result-hero{grid-column:1 / -1}
