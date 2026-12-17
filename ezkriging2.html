@@ -937,8 +937,10 @@ function varianceOf(a) {
 }
 function stdOf(a) { return Math.sqrt(Math.max(0, varianceOf(a))); }
 
+const DISPLAY_ZERO_EPS = 1e-6;
 function fmt(v, digits = 2) {
   if (!Number.isFinite(v)) return "—";
+  if (Math.abs(v) < DISPLAY_ZERO_EPS) v = 0;
   const av = Math.abs(v);
   if (av !== 0 && (av < 1e-4 || av >= 1e7)) return v.toExponential(2);
   if (av >= 10000) return v.toLocaleString(undefined, { maximumFractionDigits: 0 });
@@ -946,10 +948,12 @@ function fmt(v, digits = 2) {
 }
 function fmtSigned(v, digits = 2) {
   if (!Number.isFinite(v)) return "—";
+  if (Math.abs(v) < DISPLAY_ZERO_EPS) v = 0;
   return (v > 0 ? "+" : "") + fmt(v, digits);
 }
 function fmtTick(v, step) {
   if (!Number.isFinite(v)) return "";
+  if (Math.abs(v) < DISPLAY_ZERO_EPS) v = 0;
   const decimals = step >= 1 ? 0 : Math.min(4, Math.max(1, Math.ceil(-Math.log10(step))));
   return v.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
