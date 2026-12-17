@@ -967,7 +967,7 @@ const STORAGE_KEY = "ez-kriging-studio-v2";
 const THEME_IDS = ["gruvbox", "nord", "catppuccin", "dracula"];
 const THEME_LABELS = { gruvbox: "Gruvbox", nord: "Nord", catppuccin: "Catppuccin", dracula: "Dracula" };
 const MODEL_KINDS = ["spherical", "exponential", "gaussian", "linear"];
-const DEFAULT_WORLD = { xmin: 0, xmax: 100, ymin: 0, ymax: 100 };
+const DEFAULT_WORLD = { xmin: -50, xmax: 50, ymin: -50, ymax: 50 };
 const MODEL_DEFAULTS = { kind: "spherical", nugget: 0, sill: 100, range: 30, ratio: 1, angle: 0 };
 const FONT_STACK = (getComputedStyle(document.documentElement).getPropertyValue("--font") || "system-ui").trim() || "system-ui";
 
@@ -1217,16 +1217,12 @@ function worldFromData(data) {
   if (!(spanX > 0)) spanX = 1;
   if (!(spanY > 0)) spanY = 1;
   const padX = spanX * 0.08, padY = spanY * 0.08;
-  let xmin = xminD - padX, xmax = xmaxD + padX;
-  let ymin = yminD - padY, ymax = ymaxD + padY;
   const step = niceStep(Math.max(spanX, spanY) / 8, true);
-  xmin = Math.floor(xmin / step) * step;
-  xmax = Math.ceil(xmax / step) * step;
-  ymin = Math.floor(ymin / step) * step;
-  ymax = Math.ceil(ymax / step) * step;
-  if (xmax - xmin < step) { xmin -= step / 2; xmax += step / 2; }
-  if (ymax - ymin < step) { ymin -= step / 2; ymax += step / 2; }
-  return { xmin, xmax, ymin, ymax };
+  const halfX = Math.max(Math.abs(xminD), Math.abs(xmaxD)) + padX;
+  const halfY = Math.max(Math.abs(yminD), Math.abs(ymaxD)) + padY;
+  const rx = Math.max(step, Math.ceil(halfX / step) * step);
+  const ry = Math.max(step, Math.ceil(halfY / step) * step);
+  return { xmin: -rx, xmax: rx, ymin: -ry, ymax: ry };
 }
 
 function resetWorld() {
