@@ -907,7 +907,7 @@
 
     <h3>Model-only variogram</h3>
     <p>The experimental variogram is intentionally omitted. The chart shows the selected model only. The nugget handle sits on the vertical axis, the sill handle is at the right end of the sill line, and the range handles are the circles on the curve shoulders. Their labels <code>a</code> and <code>a·ρ</code> sit at the top of the corresponding guides. In <b>Isotropic</b> mode there is a single range handle. Switching to <b>Anisotropic</b> automatically makes the minor range half the major range and shows the second curve and handle.</p>
-    <p>The dashed data-variance line is a fixed reference computed from the sample values. It does not move when the sill is dragged. By default the sill follows the sample variance; once you drag or edit the sill it becomes manual and is no longer overwritten when the data changes. Changing the sill updates the kriging variance. If the centre coincides exactly with a sample, ordinary point kriging has zero variance at that sample regardless of the sill.</p>
+    <p>The dashed data-variance line is a fixed reference computed from the sample values. It does not move when the sill is dragged. The variogram sill is a fixed model parameter and does not follow the data automatically; drag or edit the sill to change it. Changing the sill updates the kriging variance. If the centre coincides exactly with a sample, ordinary point kriging has zero variance at that sample regardless of the sill.</p>
     <div class="equation">γ(h) = c₀ + (c − c₀) · f(h / a)
 Spherical:   f = 1.5r − 0.5r³,  r ≤ 1
 Exponential: f = 1 − exp(−3r)
@@ -969,6 +969,12 @@ const THEME_LABELS = { gruvbox: "Gruvbox", nord: "Nord", catppuccin: "Catppuccin
 const MODEL_KINDS = ["spherical", "exponential", "gaussian", "linear"];
 const DEFAULT_WORLD = { xmin: -50, xmax: 50, ymin: -50, ymax: 50 };
 const MODEL_DEFAULTS = { kind: "spherical", nugget: 0, sill: 100, range: 30, ratio: 1, angle: 0 };
+const SAMPLE_Z_MEAN = 50;
+const SAMPLE_Z_VARIANCE = MODEL_DEFAULTS.sill;
+function randomSampleZ() {
+  const halfWidth = Math.sqrt(3 * SAMPLE_Z_VARIANCE);
+  return Math.round(SAMPLE_Z_MEAN + (Math.random() * 2 - 1) * halfWidth);
+}
 const FONT_STACK = (getComputedStyle(document.documentElement).getPropertyValue("--font") || "system-ui").trim() || "system-ui";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -1097,7 +1103,6 @@ const DEFAULTS = {
   blockDisc: 3,
   blockLocked: true,
   blockSizeAuto: true,
-  sillAuto: true,
   model: { ...MODEL_DEFAULTS },
   theme: "gruvbox"
 };
@@ -1165,7 +1170,6 @@ function normalizeState(raw) {
   s.blockSizeAuto = typeof raw.blockSizeAuto === "boolean"
     ? raw.blockSizeAuto
     : (s.blockSizeX === 10 && s.blockSizeY === 10);
-  s.sillAuto = raw.sillAuto !== false;
   s.model = normalizeModel(raw.model);
   if (THEME_IDS.includes(raw.theme)) s.theme = raw.theme;
   return s;
@@ -2198,7 +2202,7 @@ function focusSampleValue(index) {
 }
 
 function addSampleAt(x, y) {
-  const z = Math.round(5 + Math.random() * 90);
+  const z = randomSampleZ();
   state.data.push({ id: nextSampleId(), x: roundTo(x, 0.0001), y: roundTo(y, 0.0001), z });
   renderDataTable();
   renderDataSummary();
@@ -2285,15 +2289,10 @@ function updateModelReadouts() {
       ? `Range circle a=${fmt(model.range, 1)}`
       : `Range ellipse a=${fmt(model.range, 1)} · a·ρ=${fmt(minorRange(model), 1)} · θ=${fmt(model.angle, 0)}°`;
   }
-  const sillMode = state.sillAuto
-    ? (state.data.length >= 2 ? "sill follows data variance" : "sill auto")
-    : "manual sill";
   const varioSub = $("#varioSub");
-  if (varioSub) varioSub.textContent = `${model.kind[0].toUpperCase() + model.kind.slice(1)} model · drag handles · ${model.ratio < 0.995 ? "anisotropic" : "isotropic"} · ${sillMode}`;
+  if (varioSub) varioSub.textContent = `${model.kind[0].toUpperCase() + model.kind.slice(1)} model · drag handles · ${model.ratio < 0.995 ? "anisotropic" : "isotropic"} · fixed sill`;
   const sillIn = $("#sillInput");
-  if (sillIn) sillIn.title = state.sillAuto
-    ? "Sill follows the data variance until you change it."
-    : "Manual sill.";
+  if (sillIn) sillIn.title = "Total sill (fixed model variance).";
   syncAnisoUI();
 }
 function syncAnisoUI() {
@@ -2405,15 +2404,7 @@ function updateMapSub() {
     : "No samples yet · left-click to add";
 }
 
-function updateAutoSill() {
-  if (!state.sillAuto || state.data.length < 2) return;
-  const varz = varianceOf(state.data.map(d => d.z));
-  if (!Number.isFinite(varz)) return;
-  state.model.sill = Math.max(varz, state.model.nugget + 1e-9);
-}
-
 function rebuildAll({ drawMapNow = true, drawVarioNow = true } = {}) {
-  updateAutoSill();
   buildDataCovariance();
   refreshTarget();
   renderResults();
@@ -2428,7 +2419,6 @@ function rebuildAll({ drawMapNow = true, drawVarioNow = true } = {}) {
 }
 
 function commitModelChange({ lockedVarioView = null } = {}) {
-  updateAutoSill();
   const m = state.model;
   m.nugget = Math.max(0, Number(m.nugget) || 0);
   m.sill = Math.max(m.nugget + 1e-9, Number(m.sill) || 0);
@@ -2466,6 +2456,7 @@ function renderResults() {
   const r = targetResult;
   const t = targetPoint();
   const digits = coordDigits();
+  if ($("#mathDialog")?.open) renderMathDialog();
   if (!r) {
     $("#heroEstimate").textContent = "—";
     $("#heroCI").textContent = state.data.length
@@ -2623,7 +2614,6 @@ function onVarioPointerMove(ev) {
   if (varioDrag.kind === "nugget") {
     state.model.nugget = clamp(yValue, 0, model.sill * 0.995);
   } else if (varioDrag.kind === "sill") {
-    state.sillAuto = false;
     state.model.sill = clamp(yValue, model.nugget + 1e-6, view.yMax * 0.995);
   } else if (varioDrag.kind === "major") {
     state.model.range = Math.max(0.001, xValue);
@@ -2731,9 +2721,12 @@ function renderMathDialog() {
   const typeNote = state.krigingType === "OK"
     ? "Ordinary kriging adds the unbiasedness constraint Σwᵢ = 1. The Lagrange parameter μ enforces it."
     : `Simple kriging uses the known mean m = ${fmt(r.meanUsed ?? effectiveMean(), 2)} (sample mean) and has no weight constraint.`;
+  const isBlock = state.support === "block";
+  const c00Symbol = isBlock ? "Cvv" : "C₀₀";
+  const ci0Symbol = isBlock ? "Cᵢᵥ" : "Cᵢ₀";
   const sigmaFormula = state.krigingType === "OK"
-    ? "σ² = C₀₀ − Σᵢ wᵢCᵢ₀ − μ"
-    : "σ² = C₀₀ − Σᵢ wᵢCᵢ₀";
+    ? `σ² = ${c00Symbol} − Σᵢ wᵢ${ci0Symbol} − μ`
+    : `σ² = ${c00Symbol} − Σᵢ wᵢ${ci0Symbol}`;
   const zFormula = state.krigingType === "OK"
     ? "Z* = Σᵢ wᵢ zᵢ"
     : "Z* = m + Σᵢ wᵢ(zᵢ − m)";
@@ -2751,8 +2744,8 @@ ${sigmaFormula}</div>
       </div>
       <div>
         <div class="math-block-title">Result checks</div>
-        <div class="math-vector">C₀₀ = ${fmt(r.c00, 4)}
-ΣwᵢCᵢ₀ = ${fmt(r.covZZ, 4)}
+        <div class="math-vector">${c00Symbol} = ${fmt(r.c00, 4)}
+Σwᵢ${ci0Symbol} = ${fmt(r.covZZ, 4)}
 ${state.krigingType === "OK" ? `μ = ${fmt(r.lagrange, 4)}` : `mean m = ${fmt(r.meanUsed ?? effectiveMean(), 4)}`}
 σ² = ${fmt(r.variance, 4)}</div>
       </div>
@@ -2932,10 +2925,7 @@ function bindEvents() {
   ["#nuggetInput", "#rangeInput", "#ratioInput", "#angleInput"].forEach(id => {
     $(id)?.addEventListener("change", applyModelFromInputs);
   });
-  $("#sillInput")?.addEventListener("change", () => {
-    state.sillAuto = false;
-    applyModelFromInputs();
-  });
+  $("#sillInput")?.addEventListener("change", applyModelFromInputs);
 
   const varioCanvas = $("#varioCanvas");
   varioCanvas?.addEventListener("pointerdown", onVarioPointerDown);
@@ -3134,7 +3124,6 @@ function init() {
   state.blockSizeY = clamp(state.blockSizeY, 1, 100);
   state.blockDisc = clamp(Math.round(state.blockDisc || 3), 1, 9);
   state.model = normalizeModel(state.model);
-  updateAutoSill();
   renderDataTable();
   renderDataSummary();
   syncModelInputs();

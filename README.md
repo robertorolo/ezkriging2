@@ -44,7 +44,7 @@
   - block support shows the block outline and its discretization points on the map, with independent X/Y block-size sliders (defaulting to half the variogram range) and an adjustable N×N block discretization; the X/Y sizes can be linked or unlocked;
   - **all samples are retained** in the kriging system — there is no search radius or neighbour limit;
   - a model-only variogram (no experimental variogram or auto-fit) controlled by draggable handles for nugget, sill, and major/minor range (range handles sit on the curve shoulders), with an Isotropic/Anisotropic mode and a dashed data-variance reference line;
-  - the sill automatically matches the data variance by default and becomes manual once the user changes it;
+  - the variogram sill is a fixed model parameter; newly added samples get random Z values centered on 50 with expected variance near the default sill (100);
   - geometric **anisotropy** with a rotatable angle dial; the map shows the resulting range ellipse;
   - spherical, exponential, Gaussian and linear variogram models;
   - simple kriging automatically uses the sample mean;
