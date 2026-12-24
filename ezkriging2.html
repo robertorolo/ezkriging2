@@ -444,13 +444,7 @@
     border:34px solid rgba(255,255,255,.06);pointer-events:none;
   }
   .hero-inner{padding:16px 17px 14px;position:relative;z-index:1}
-  .hero-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
-  .hero-kicker{font-size:9.5px;font-weight:750;text-transform:uppercase;letter-spacing:.13em;color:rgba(255,255,255,.7)}
-  .hero-support{padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.16);font-size:9px;font-weight:700;letter-spacing:.02em;color:#fff;white-space:nowrap}
   .hero-value{font-size:46px;line-height:1;font-weight:780;letter-spacing:-.045em;font-variant-numeric:tabular-nums;text-shadow:0 4px 18px rgba(0,0,0,.15);min-height:46px}
-  .hero-ci{font-size:10.5px;color:rgba(255,255,255,.78);margin-top:7px;font-variant-numeric:tabular-nums}
-  .hero-ci:empty{display:none}
-  .hero-coords{font-size:9.5px;color:rgba(255,255,255,.58);margin-top:3px;font-variant-numeric:tabular-nums}
   .hero-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px}
   .hero-chips .chip{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.14);color:rgba(255,255,255,.9)}
   .hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
@@ -577,10 +571,7 @@
     .vario-inputs{gap:5px}
     .vario-inputs input{width:44px;padding:2px 3px;font-size:9px}
     .hero-inner{padding:11px 13px}
-    .hero-head{margin-bottom:4px}
     .hero-value{font-size:38px;min-height:38px}
-    .hero-ci{margin-top:4px;font-size:10px}
-    .hero-coords{margin-top:2px;font-size:9px}
     .hero-chips{margin-top:7px;gap:4px}
     .hero-chips .chip{padding:2px 6px;font-size:9.5px}
     .hero-stats{gap:6px;margin-top:8px}
@@ -826,10 +817,7 @@
   <aside class="col right">
     <section class="card result-hero">
       <div class="hero-inner">
-        <div class="hero-head"><span class="hero-kicker" id="heroKicker">Centre estimate Z*</span><span class="hero-support" id="heroSupport">Point</span></div>
         <div class="hero-value" id="heroEstimate">—</div>
-        <div class="hero-ci" id="heroCI"></div>
-        <div class="hero-coords" id="heroCoords">Target —</div>
         <div class="hero-chips" id="heroChips"></div>
         <div class="hero-stats">
           <div class="hero-stat"><div class="k">Kriging variance</div><div class="v" id="statVariance">—</div></div>
@@ -2446,29 +2434,20 @@ function commitKrigingChange() {
 function renderResults() {
   const r = targetResult;
   const t = targetPoint();
-  const digits = coordDigits();
   if ($("#mathDialog")?.open) renderMathDialog();
   if (!r) {
     $("#heroEstimate").textContent = "—";
-    $("#heroCI").textContent = "";
-    $("#heroCoords").textContent = `Centre (${fmt(t.x, digits)}, ${fmt(t.y, digits)})`;
     $("#heroChips").innerHTML = "";
     $("#statVariance").textContent = "—";
     $("#statStd").textContent = "—";
     $("#statVariance").title = "";
-    $("#heroSupport").textContent = state.support === "block" ? `Block ${fmt(state.blockSizeX, 0)}×${fmt(state.blockSizeY, 0)}` : "Point";
-    $("#heroKicker").textContent = "Centre estimate Z*";
     renderWeights();
     renderDiagnostics();
     return;
   }
   $("#heroEstimate").textContent = fmt(r.estimate, 2);
-  const lo = r.estimate - 1.96 * r.std;
-  const hi = r.estimate + 1.96 * r.std;
   const tol = 1e-6 * Math.max(1, worldSpan().x, worldSpan().y);
   const atSample = state.support === "point" && state.data.some(d => Math.hypot(d.x - t.x, d.y - t.y) < tol);
-  $("#heroCI").textContent = `95% interval ${fmt(lo, 2)} – ${fmt(hi, 2)} · ±${fmt(1.96 * r.std, 2)}${atSample && r.variance < 1e-6 ? " · centre coincides with a sample" : ""}`;
-  $("#heroCoords").textContent = `Centre (${fmt(t.x, digits)}, ${fmt(t.y, digits)})`;
   $("#heroChips").innerHTML = [
     `<span class="chip">${state.krigingType === "OK" ? "Ordinary" : "Simple"}</span>`,
     `<span class="chip">${state.support === "block" ? "Block" : "Point"}</span>`,
@@ -2479,8 +2458,6 @@ function renderResults() {
     ? "Zero kriging variance because the centre coincides with a sample."
     : "Kriging error variance. It responds to the sill and range.";
   $("#statStd").textContent = fmt(r.std, 2);
-  $("#heroSupport").textContent = state.support === "block" ? `Block ${fmt(state.blockSizeX, 0)}×${fmt(state.blockSizeY, 0)}` : "Point";
-  $("#heroKicker").textContent = state.support === "block" ? "Block centre estimate" : "Centre estimate Z*";
   renderWeights();
   renderDiagnostics();
 }
