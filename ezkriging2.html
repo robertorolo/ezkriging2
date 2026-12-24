@@ -369,8 +369,6 @@
 
   /* Centre workspace */
   .map-card,.variogram-card{display:flex;flex-direction:column;min-height:0;overflow:hidden}
-  .map-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-  .map-title-group{min-width:0}
   .map-wrap{position:relative;flex:1;min-height:0;background:var(--panel);overflow:hidden}
   #mapCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
   .map-empty{
@@ -572,7 +570,6 @@
     .inline-value{height:18px}
     .target-line{margin-top:8px;padding-top:7px}
     .kriging-note{margin-top:8px;padding:6px 8px;font-size:9.5px;line-height:1.35}
-    .map-head{padding:8px 12px}
     .map-foot{padding:5px 12px 6px;font-size:9px}
     .vario-body{grid-template-columns:minmax(0,1fr) 84px;gap:8px;padding:8px 12px 0}
     #angleDial{width:70px;height:70px}
@@ -630,7 +627,6 @@
     .top-actions .btn span{display:none}
     .top-actions .btn{padding:7px}
     .app{padding:10px;gap:10px}
-    .map-head{padding:10px 12px}
     .vario-body{grid-template-columns:minmax(0,1fr) 78px;padding-left:10px;padding-right:10px}
     #angleDial{width:64px;height:64px}
     .vario-foot{padding-left:10px;padding-right:10px}
@@ -769,12 +765,6 @@
   <!-- CENTRE -->
   <section class="col center">
     <div class="card map-card">
-      <div class="map-head">
-        <div class="map-title-group">
-          <div class="card-title">Centre estimate</div>
-        </div>
-        <span class="chip" id="mapChip">Fixed centre</span>
-      </div>
       <div class="map-wrap" id="mapWrap">
         <canvas id="mapCanvas" aria-label="Sample map. Left-click to add samples, drag a sample to move it, right-click a sample to remove it."></canvas>
         <div class="map-empty" id="mapEmpty"><strong>Left-click to add a sample</strong><small>Right-click a sample to remove it</small></div>
@@ -2269,8 +2259,6 @@ function updateModelReadouts() {
   const digits = coordDigits();
   const targetReadout = $("#targetReadout");
   if (targetReadout) targetReadout.textContent = `Centre (${fmt(t.x, digits)}, ${fmt(t.y, digits)})`;
-  const mapChip = $("#mapChip");
-  if (mapChip) mapChip.textContent = `Centre ${fmt(t.x, digits)}, ${fmt(t.y, digits)}`;
   const rangeReadout = $("#rangeReadout");
   if (rangeReadout) {
     rangeReadout.textContent = model.ratio >= 0.995
