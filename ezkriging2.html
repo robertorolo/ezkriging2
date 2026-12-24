@@ -449,6 +449,7 @@
   .hero-support{padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.16);font-size:9px;font-weight:700;letter-spacing:.02em;color:#fff;white-space:nowrap}
   .hero-value{font-size:46px;line-height:1;font-weight:780;letter-spacing:-.045em;font-variant-numeric:tabular-nums;text-shadow:0 4px 18px rgba(0,0,0,.15);min-height:46px}
   .hero-ci{font-size:10.5px;color:rgba(255,255,255,.78);margin-top:7px;font-variant-numeric:tabular-nums}
+  .hero-ci:empty{display:none}
   .hero-coords{font-size:9.5px;color:rgba(255,255,255,.58);margin-top:3px;font-variant-numeric:tabular-nums}
   .hero-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px}
   .hero-chips .chip{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.14);color:rgba(255,255,255,.9)}
@@ -687,7 +688,7 @@
   <aside class="col left">
     <section class="card data-card">
       <div class="card-head">
-        <div><div class="card-title">Data configuration</div><div class="card-sub">Samples retained for the centre estimate</div></div>
+        <div class="card-title">Data configuration</div>
         <span class="count-badge" id="sampleCount">0</span>
       </div>
       <div class="card-body">
@@ -708,17 +709,14 @@
             <thead><tr><th>#</th><th>X</th><th>Y</th><th>Z</th><th></th></tr></thead>
             <tbody id="dataTableBody"></tbody>
           </table>
-          <div class="table-empty" id="tableEmpty"><b>No samples yet.</b><br>Left-click the map to add one.</div>
-        </div>
-        <div class="data-foot">
-          <span class="hint" id="dataHint">Left-click add · drag to move · right-click remove · values editable.</span>
+          <div class="table-empty" id="tableEmpty"><b>No samples yet.</b></div>
         </div>
       </div>
     </section>
 
     <section class="card">
       <div class="card-head">
-        <div><div class="card-title">Kriging settings</div><div class="card-sub">Estimator and support</div></div>
+        <div class="card-title">Kriging settings</div>
         <span class="badge neutral" id="krigingBadge">Point</span>
       </div>
       <div class="card-body">
@@ -764,12 +762,6 @@
           </div>
         </div>
 
-        <div class="target-line">
-          <span class="k">Estimate point</span>
-          <span class="v" id="targetReadout">Centre</span>
-        </div>
-
-        <div class="kriging-note" id="krigingNote">All samples are retained in the kriging system. There is no search neighbourhood.</div>
       </div>
     </section>
   </aside>
@@ -780,7 +772,6 @@
       <div class="map-head">
         <div class="map-title-group">
           <div class="card-title">Centre estimate</div>
-          <div class="card-sub" id="mapSub">No samples yet · left-click to add</div>
         </div>
         <span class="chip" id="mapChip">Fixed centre</span>
       </div>
@@ -797,7 +788,7 @@
 
     <div class="card variogram-card">
       <div class="card-head">
-        <div><div class="card-title">Variogram model</div><div class="card-sub" id="varioSub">Drag the handles to set nugget, sill and range.</div></div>
+        <div class="card-title">Variogram model</div>
         <div class="vario-head-actions">
           <select class="select compact" id="modelSelect" aria-label="Variogram model">
             <option value="spherical">Spherical</option>
@@ -837,7 +828,7 @@
       <div class="hero-inner">
         <div class="hero-head"><span class="hero-kicker" id="heroKicker">Centre estimate Z*</span><span class="hero-support" id="heroSupport">Point</span></div>
         <div class="hero-value" id="heroEstimate">—</div>
-        <div class="hero-ci" id="heroCI">Add samples to estimate the centre.</div>
+        <div class="hero-ci" id="heroCI"></div>
         <div class="hero-coords" id="heroCoords">Target —</div>
         <div class="hero-chips" id="heroChips"></div>
         <div class="hero-stats">
@@ -849,7 +840,7 @@
 
     <section class="card">
       <div class="card-head">
-        <div><div class="card-title">Kriging weights</div><div class="card-sub" id="weightsSummary">All samples in the system</div></div>
+        <div class="card-title">Kriging weights</div>
         <span class="count-badge" id="weightsCount">0</span>
       </div>
       <div class="card-body"><div class="weights-list" id="weightsList"></div></div>
@@ -857,7 +848,7 @@
 
     <section class="card">
       <div class="card-head">
-        <div><div class="card-title">Advanced variables</div><div class="card-sub">Diagnostics at the centre</div></div>
+        <div class="card-title">Advanced variables</div>
         <button class="btn compact" id="mathBtn" title="Show the kriging system for the centre">
           <svg viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>
           Math
@@ -2459,9 +2450,7 @@ function renderResults() {
   if ($("#mathDialog")?.open) renderMathDialog();
   if (!r) {
     $("#heroEstimate").textContent = "—";
-    $("#heroCI").textContent = state.data.length
-      ? "No estimate is available."
-      : "Add samples to estimate the centre.";
+    $("#heroCI").textContent = "";
     $("#heroCoords").textContent = `Centre (${fmt(t.x, digits)}, ${fmt(t.y, digits)})`;
     $("#heroChips").innerHTML = "";
     $("#statVariance").textContent = "—";
@@ -2502,7 +2491,6 @@ function renderWeights() {
   const r = targetResult;
   if (!r || !r.weights.length) {
     list.innerHTML = `<div class="empty">${state.data.length ? "No estimate at the centre." : "Add samples to see kriging weights."}</div>`;
-    $("#weightsSummary").textContent = "All samples in the system";
     $("#weightsCount").textContent = "0";
     return;
   }
@@ -2530,9 +2518,6 @@ function renderWeights() {
     </div>`;
   }
   list.innerHTML = sampleRows + meanRow;
-  $("#weightsSummary").textContent = state.krigingType === "SK"
-    ? `Σw = ${fmt(r.sumW, 3)} · Σw⁺ = ${fmt(r.sumPositiveWeights, 3)} · mean = ${fmtSigned(meanWeight, 3)}`
-    : `Σw = ${fmt(r.sumW, 3)} · Σw⁺ = ${fmt(r.sumPositiveWeights, 3)}`;
   $("#weightsCount").textContent = String(r.weights.length + (meanWeight !== null ? 1 : 0));
 }
 
